@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bitácora Monte Blanco 2</title>
+<link rel="manifest" href="manifest.json">
+<style>
+body { font-family: Arial; background:#f0f0f0; margin:0; padding:0;}
+header { background:#4CAF50; color:white; padding:15px; text-align:center; font-size:1.5em;}
+.container { padding:10px;}
+input, select, textarea { width:100%; padding:8px; margin-bottom:8px; font-size:1em; border-radius:5px; border:1px solid #ccc; }
+button { cursor:pointer; padding:8px; margin-bottom:10px; border:none; border-radius:5px; font-weight:bold; }
+.save-btn { background:#4CAF50; color:white; }
+.delete-btn { background:#f44336; color:white; }
+.edit-btn { background:#FF9800; color:white; }
+.call-btn { background:#2196F3; color:white; }
+.card { padding:12px; margin-bottom:10px; border-radius:8px; color:white; }
+.card h3 { margin:0 0 5px 0; }
+.card p { margin:2px 0; font-size:0.9em; }
+.card button { margin-right:5px; margin-top:5px; }
+.block1 { background:#1abc9c; }
+.block2 { background:#3498db; }
+.block3 { background:#9b59b6; }
+.block4 { background:#e67e22; }
+.block5 { background:#e74c3c; }
+</style>
+</head>
+<body>
+
+<header>Bitácora Monte Blanco 2 - Condominio 1</header>
+<div class="container">
+
+<input type="text" id="searchInput" placeholder="Buscar por cualquier campo..." oninput="searchResidents()">
+
+<h3>Agregar / Editar Residente</h3>
+<input type="hidden" id="editingIndex">
+<input type="text" id="name" placeholder="Nombre completo">
+<label>Casa:</label>
+<select id="house"><option value="">Seleccionar casa</option></select>
+<input type="text" id="phone1" placeholder="Teléfono 1">
+<input type="text" id="phone2" placeholder="Teléfono 2">
+<input type="text" id="phone3" placeholder="Teléfono 3">
+<input type="text" id="vehicleColor" placeholder="Color del vehículo">
+<input type="text" id="vehiclePlate" placeholder="Placa del vehículo">
+<textarea id="observations" placeholder="Observaciones"></textarea>
+<button class="save-btn" onclick="saveResident()">Guardar</button>
+
+<h3>Lista de Residentes</h3>
+<div id="residentsList"></div>
+
+</div>
+
+<script>
+// Inicializar casas
+const houseSelect=document.getElementById('house');
+for(let i=1;i<=99;i++){ let opt=document.createElement('option'); opt.value=i; opt.text=i; houseSelect.appendChild(opt); }
+
+// Datos de ejemplo
+let residents=[
+  {name:"Primer Residente", house:"1", phone1:"4422811361", phone2:"", phone3:"", vehicleColor:"", vehiclePlate:"", observations:""},
+  {name:"María Eugenia Hernández Trejo", house:"2", phone1:"4422542903", phone2:"", phone3:"", vehicleColor:"", vehiclePlate:"", observations:""},
+  {name:"Marisol Camacho Elizalde", house:"3", phone1:"4428240408", phone2:"", phone3:"", vehicleColor:"", vehiclePlate:"", observations:""}
+];
+
+// LocalStorage
+if(!localStorage.getItem('residents')){ localStorage.setItem('residents', JSON.stringify(residents)); } 
+else{ residents = JSON.parse(localStorage.getItem('residents')); }
+
+// Color por bloque
+function getBlockColor(casa){
+  casa=parseInt(casa);
+  if(casa<=20) return 'block1';
+  if(casa<=40) return 'block2';
+  if(casa<=60) return 'block3';
+  if(casa<=80) return 'block4';
+  return 'block5';
+}
+
+// Renderizar
+function renderResidents(list=residents){
+  const container=document.getElementById('residentsList');
+  container.innerHTML='';
+  list.forEach((r,i)=>{
+    const blockClass=getBlockColor(r.house);
+    container.innerHTML+=`
+      <div class="card ${blockClass}">
+        <h3>🏠 ${r.name}</h3>
+        <p><b>Casa:</b> ${r.house}</p>
+        <p>📞 ${r.phone1} | ${r.phone2} | ${r.phone3}</p>
+        <p>🚗 ${r.vehicleColor} | ${r.vehiclePlate}</p>
+        <p>📝 ${r.observations}</p>
+        <button class="call-btn" onclick="callNumber('${r.phone1}')">📱Llamar 1</button>
+        <button class="call-btn" onclick="callNumber('${r.phone2}')">📱Llamar 2</button>
+        <button class="call-btn" onclick="callNumber('${r.phone3}')">📱Llamar 3</button>
+        <button class="edit-btn" onclick="editResident(${i})">✏️ Editar</button>
+        <button class="delete-btn" onclick="deleteResident(${i})">🗑️ Eliminar</button>
+      </div>
+    `;
+  });
+}
+
+// Guardar
+function saveResident(){
+  const index=document.getElementById('editingIndex').value;
+  const resident={
+    name:document.getElementById('name').value,
+    house:document.getElementById('house').value,
+    phone1:document.getElementById('phone1').value,
+    phone2:document.getElementById('phone2').value,
+    phone3:document.getElementById('phone3').value,
+    vehicleColor:document.getElementById('vehicleColor').value,
+    vehiclePlate:document.getElementById('vehiclePlate').value,
+    observations:document.getElementById('observations').value
+  };
+  if(!resident.name||!resident.house){ alert("Nombre y casa obligatorios"); return;}
+  if(index===''){ residents.push(resident); } else{ residents[parseInt(index)]=resident; document.getElementById('editingIndex').value=''; }
+  localStorage.setItem('residents',JSON.stringify(residents));
+  clearForm(); renderResidents();
+}
+
+// Editar
+function editResident(i){
+  const r=residents[i];
+  document.getElementById('editingIndex').value=i;
+  document.getElementById('name').value=r.name;
+  document.getElementById('house').value=r.house;
+  document.getElementById('phone1').value=r.phone1;
+  document.getElementById('phone2').value=r.phone2;
+  document.getElementById('phone3').value=r.phone3;
+  document.getElementById('vehicleColor').value=r.vehicleColor;
+  document.getElementById('vehiclePlate').value=r.vehiclePlate;
+  document.getElementById('observations').value=r.observations;
+}
+
+// Eliminar
+function deleteResident(i){ if(confirm("Eliminar residente?")){ residents.splice(i,1); localStorage.setItem('residents',JSON.stringify(residents)); renderResidents(); }}
+
+// Llamar
+function callNumber(n){ if(n && n.trim()!==''){ window.location.href=`tel:${n}`; } else{ alert("Número no disponible"); } }
+
+// Buscar
+function searchResidents(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const filtered=residents.filter(r=> Object.values(r).some(val=>val.toLowerCase().includes(q)));
+  renderResidents(filtered);
+}
+
+// Limpiar
+function clearForm(){ ['name','house','phone1','phone2','phone3','vehicleColor','vehiclePlate','observations'].forEach(id=>document.getElementById(id).value=''); }
+
+renderResidents();
+</script>
+
+</body>
+</html>
